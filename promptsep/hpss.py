@@ -45,3 +45,32 @@ def hpss_masks(
     perc_p = percussive**power
     total = harm_p + perc_p + eps
     return harm_p / total, perc_p / total
+
+
+def hpss_components(
+    mag: _Array,
+    *,
+    kernel: int = 31,
+    power: float = 2.0,
+    eps: float = 1e-8,
+) -> tuple[_Array, _Array, _Array]:
+    """Soft three-way split into harmonic, percussive and residual masks.
+
+    Bins where neither the harmonic nor the percussive estimate dominates are
+    treated as *residual* (noise-like) energy. The three masks sum to one
+    (up to ``eps``), so they partition the mixture energy at every bin.
+    """
+    harmonic = median_filter_1d(mag, kernel, axis=1)
+    percussive = median_filter_1d(mag, kernel, axis=0)
+    harm_p = harmonic**power
+    perc_p = percussive**power
+    total = harm_p + perc_p + eps
+
+    # ``balance`` is 1 when the two estimates are equal (unstructured/noise)
+    # and 0 when one clearly dominates (a confident harmonic or percussive bin).
+    balance = 1.0 - np.abs(harm_p - perc_p) / total
+    residual = balance
+    structured = 1.0 - residual
+    harm_mask = structured * harm_p / total
+    perc_mask = structured * perc_p / total
+    return harm_mask, perc_mask, residual
