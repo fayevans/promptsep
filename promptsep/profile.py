@@ -9,7 +9,9 @@ every field can be inspected and reasoned about by a human.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 
 
 @dataclass(frozen=True)
@@ -43,3 +45,37 @@ class AcousticProfile:
     def is_neutral(self) -> bool:
         """True when no concept was matched and the profile keeps everything."""
         return not self.labels
+
+    def with_band(self, center_hz: float, width_octaves: float) -> AcousticProfile:
+        """Return a copy with a different frequency band."""
+        return replace(self, center_hz=center_hz, width_octaves=width_octaves)
+
+    def shift_band(self, factor: float) -> AcousticProfile:
+        """Multiply the band centre by ``factor`` (used by tone modifiers)."""
+        return replace(self, center_hz=self.center_hz * factor)
+
+    @classmethod
+    def merge(cls, profiles: Sequence[AcousticProfile]) -> AcousticProfile:
+        """Combine several concept profiles into one.
+
+        Texture weights are unioned with ``max`` (keep anything any concept
+        wants), while the band is widened to span all concept centres so the
+        merged profile covers each of them.
+        """
+        items = list(profiles)
+        if not items:
+            return cls.neutral()
+        if len(items) == 1:
+            return items[0]
+
+        harmonic = max(p.harmonic for p in items)
+        percussive = max(p.percussive for p in items)
+        noise = max(p.noise for p in items)
+
+        log_centers = [math.log2(p.center_hz) for p in items]
+        center = 2.0 ** (sum(log_centers) / len(log_centers))
+        spread = max(log_centers) - min(log_centers)
+        width = max(max(p.width_octaves for p in items), spread + 1.0)
+
+        labels = tuple(label for p in items for label in p.labels)
+        return cls(harmonic, percussive, noise, center, width, labels)
