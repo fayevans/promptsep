@@ -10,7 +10,7 @@ offline-first and fully interpretable.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import resources
 from typing import Any
 
@@ -45,6 +45,31 @@ class Lexicon:
     """A collection of sound concepts loaded from JSON."""
 
     concepts: dict[str, Concept]
+    _alias_index: dict[str, str] = field(default_factory=dict, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._rebuild_index()
+
+    def _rebuild_index(self) -> None:
+        index: dict[str, str] = {}
+        for concept in self.concepts.values():
+            for alias in concept.aliases:
+                index[alias.lower()] = concept.name
+        self._alias_index = index
+
+    @property
+    def concept_names(self) -> list[str]:
+        return sorted(self.concepts)
+
+    def concept_for(self, token: str) -> Concept | None:
+        """Return the concept a token names, or ``None`` if unknown."""
+        name = self._alias_index.get(token.lower())
+        return self.concepts[name] if name is not None else None
+
+    def profile_for(self, token: str) -> AcousticProfile | None:
+        """Return the acoustic profile a token names, if any."""
+        concept = self.concept_for(token)
+        return concept.to_profile() if concept is not None else None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Lexicon:
