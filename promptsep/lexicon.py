@@ -40,11 +40,27 @@ class Concept:
         )
 
 
+@dataclass(frozen=True)
+class Modifier:
+    """A word that reshapes a profile, e.g. ``high``, ``deep``, ``harsh``.
+
+    ``band_shift`` multiplies the band centre (``2.0`` shifts up an octave),
+    while the texture fields are added to the profile's texture weights.
+    """
+
+    name: str
+    band_shift: float = 1.0
+    harmonic: float = 0.0
+    percussive: float = 0.0
+    noise: float = 0.0
+
+
 @dataclass
 class Lexicon:
-    """A collection of sound concepts loaded from JSON."""
+    """A collection of sound concepts and modifiers loaded from JSON."""
 
     concepts: dict[str, Concept]
+    modifiers: dict[str, Modifier] = field(default_factory=dict)
     _alias_index: dict[str, str] = field(default_factory=dict, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -71,6 +87,10 @@ class Lexicon:
         concept = self.concept_for(token)
         return concept.to_profile() if concept is not None else None
 
+    def modifier_for(self, token: str) -> Modifier | None:
+        """Return the modifier a token names, or ``None``."""
+        return self.modifiers.get(token.lower())
+
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Lexicon:
         concepts: dict[str, Concept] = {}
@@ -86,7 +106,17 @@ class Lexicon:
                 center_hz=float(band.get("center_hz", 2000.0)),
                 width_octaves=float(band.get("width_octaves", 4.0)),
             )
-        return cls(concepts=concepts)
+        modifiers: dict[str, Modifier] = {}
+        for name, spec in data.get("modifiers", {}).items():
+            texture = spec.get("texture", {})
+            modifiers[name] = Modifier(
+                name=name,
+                band_shift=float(spec.get("band_shift", 1.0)),
+                harmonic=float(texture.get("harmonic", 0.0)),
+                percussive=float(texture.get("percussive", 0.0)),
+                noise=float(texture.get("noise", 0.0)),
+            )
+        return cls(concepts=concepts, modifiers=modifiers)
 
 
 def load_lexicon(path: str | None = None) -> Lexicon:
