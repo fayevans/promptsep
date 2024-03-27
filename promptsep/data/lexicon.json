@@ -1,10 +1,15 @@
 {
-  "version": 1,
+  "version": 2,
   "concepts": {
     "tone": {
       "aliases": ["tone", "hum", "drone", "note", "buzz", "whine", "humming"],
       "texture": {"harmonic": 1.0},
       "band": {"center_hz": 700, "width_octaves": 4.0}
+    },
+    "whistle": {
+      "aliases": ["whistle", "whistling", "kettle", "flute", "siren"],
+      "texture": {"harmonic": 1.0},
+      "band": {"center_hz": 3000, "width_octaves": 2.5}
     },
     "voice": {
       "aliases": ["voice", "speech", "talking", "speaking", "vocal", "singing", "person"],
@@ -16,10 +21,20 @@
       "texture": {"harmonic": 0.9, "noise": 0.1},
       "band": {"center_hz": 4000, "width_octaves": 2.2}
     },
+    "bell": {
+      "aliases": ["bell", "bells", "chime", "chimes", "ring", "ringing", "gong"],
+      "texture": {"harmonic": 0.9, "percussive": 0.2},
+      "band": {"center_hz": 2500, "width_octaves": 3.0}
+    },
     "engine": {
       "aliases": ["engine", "motor", "car", "truck", "machine", "machinery", "traffic"],
       "texture": {"harmonic": 0.5, "noise": 0.5},
       "band": {"center_hz": 220, "width_octaves": 2.6}
+    },
+    "bass": {
+      "aliases": ["bass", "low", "rumble", "thunder", "sub", "boom"],
+      "texture": {"harmonic": 0.6, "noise": 0.4},
+      "band": {"center_hz": 120, "width_octaves": 2.0}
     },
     "drum": {
       "aliases": ["drum", "drums", "beat", "percussion", "tap", "tapping", "knock",
@@ -27,11 +42,30 @@
       "texture": {"percussive": 1.0},
       "band": {"center_hz": 1500, "width_octaves": 5.0}
     },
+    "crowd": {
+      "aliases": ["crowd", "applause", "clapping", "chatter", "babble", "cheering"],
+      "texture": {"noise": 0.8, "percussive": 0.2},
+      "band": {"center_hz": 2000, "width_octaves": 4.0}
+    },
     "noise": {
       "aliases": ["noise", "static", "hiss", "hissing", "rain", "raining", "wind",
                   "waterfall", "water", "waves", "air"],
       "texture": {"noise": 1.0},
       "band": {"center_hz": 4000, "width_octaves": 6.0}
     }
+  },
+  "modifiers": {
+    "high": {"band_shift": 2.0},
+    "bright": {"band_shift": 1.8},
+    "treble": {"band_shift": 2.2},
+    "sharp": {"band_shift": 1.5, "texture": {"percussive": 0.3}},
+    "low": {"band_shift": 0.5},
+    "deep": {"band_shift": 0.45},
+    "bassy": {"band_shift": 0.4},
+    "soft": {"band_shift": 0.8},
+    "steady": {"texture": {"harmonic": 0.25}},
+    "tonal": {"texture": {"harmonic": 0.3}},
+    "harsh": {"texture": {"noise": 0.3}},
+    "gritty": {"texture": {"noise": 0.25, "percussive": 0.1}}
   }
 }
