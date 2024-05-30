@@ -13,7 +13,7 @@ def _mag(signal: np.ndarray) -> np.ndarray:
 def test_steady_tone_is_harmonic() -> None:
     t = np.arange(32000) / 16000.0
     tone = np.sin(2 * np.pi * 1000 * t)
-    harm, perc, res = hpss_components(_mag(tone), kernel=31)
+    harm, perc, _ = hpss_components(_mag(tone), kernel=31)
     # Energy-weighted: where the tone lives, harmonic should dominate.
     weight = _mag(tone)
     hm = float((harm * weight).sum() / weight.sum())
@@ -26,7 +26,7 @@ def test_clicks_are_percussive() -> None:
     x = np.zeros(32000)
     x[::2000] = 1.0  # broadband impulses spread in time
     weight = _mag(x)
-    harm, perc, res = hpss_components(weight, kernel=31)
+    harm, perc, _ = hpss_components(weight, kernel=31)
     pm = float((perc * weight).sum() / weight.sum())
     hm = float((harm * weight).sum() / weight.sum())
     assert pm > hm
