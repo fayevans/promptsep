@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from .features import band_weights
+from .profile import AcousticProfile
+
 _Array = np.ndarray
 
 
@@ -64,3 +67,67 @@ def nmf(
             if 0.0 <= improvement < tol:
                 break
     return basis, activation, history
+
+
+def _component_scores(
+    basis: _Array,
+    activation: _Array,
+    profile: AcousticProfile,
+    freqs: _Array,
+    *,
+    eps: float = 1e-8,
+) -> _Array:
+    """Score each NMF component by how well it matches ``profile``.
+
+    Interpretable proxies are used for texture: a *peaky* basis is harmonic, a
+    *flat* basis is noise-like, and a *spiky* activation is percussive. The
+    scores are gated by how much of each component's energy falls inside the
+    profile's band.
+    """
+    n_components = basis.shape[1]
+    band = band_weights(freqs, profile.center_hz, profile.width_octaves)
+    scores = np.zeros(n_components, dtype=np.float64)
+
+    for k in range(n_components):
+        w = basis[:, k] + eps
+        h = activation[k, :] + eps
+        flatness = float(np.exp(np.mean(np.log(w))) / np.mean(w))
+        harmonic = 1.0 - flatness
+        noise = flatness
+        crest = float(h.max() / (h.mean() + eps))
+        percussive = float(np.clip((crest - 1.0) / 8.0, 0.0, 1.0))
+        overlap = float((w * band).sum() / (w.sum() + eps))
+        scores[k] = overlap * (
+            profile.harmonic * harmonic
+            + profile.percussive * percussive
+            + profile.noise * noise
+        )
+
+    peak = scores.max()
+    if peak > 0.0:
+        scores = scores / peak
+    return scores
+
+
+def nmf_mask(
+    mag: _Array,
+    profile: AcousticProfile,
+    freqs: _Array,
+    *,
+    n_components: int = 8,
+    n_iter: int = 120,
+    random_state: int = 0,
+    eps: float = 1e-8,
+) -> _Array:
+    """Build a soft mask by keeping the NMF components that match ``profile``."""
+    basis, activation, _ = nmf(
+        mag,
+        n_components,
+        n_iter=n_iter,
+        random_state=random_state,
+        eps=eps,
+    )
+    scores = _component_scores(basis, activation, profile, freqs, eps=eps)
+    weighted = (basis * scores) @ activation
+    total = basis @ activation + eps
+    return np.clip(weighted / total, 0.0, 1.0)
