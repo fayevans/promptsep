@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from .config import STFTConfig, SeparatorConfig
+from .config import SeparatorConfig, STFTConfig
 from .features import fft_frequencies
 from .lexicon import Lexicon
 from .masking import build_mask
+from .nmf import nmf_mask
 from .profile import AcousticProfile
 from .stft import istft, stft
 from .text.encoder import QueryEncoder
@@ -60,7 +61,28 @@ class Separator:
         )
         mag = np.abs(spec)
         freqs = fft_frequencies(sr, cfg.stft.n_fft)
-        mask = build_mask(
+        mask = self._mask(mag, profile, freqs)
+        return istft(
+            spec * mask,
+            n_fft=cfg.stft.n_fft,
+            hop_length=cfg.stft.hop_length,
+            window=cfg.stft.window,
+            center=cfg.stft.center,
+            length=x.size,
+        )
+
+    def _mask(self, mag: _Array, profile: AcousticProfile, freqs: _Array) -> _Array:
+        cfg = self.config
+        if cfg.method == "nmf":
+            return nmf_mask(
+                mag,
+                profile,
+                freqs,
+                n_components=cfg.nmf_components,
+                n_iter=cfg.nmf_iterations,
+                random_state=cfg.random_state,
+            )
+        return build_mask(
             mag,
             profile,
             freqs,
@@ -69,14 +91,6 @@ class Separator:
             mask_power=cfg.mask_power,
             floor=cfg.mask_floor,
             smooth_frames=cfg.smooth_frames,
-        )
-        return istft(
-            spec * mask,
-            n_fft=cfg.stft.n_fft,
-            hop_length=cfg.stft.hop_length,
-            window=cfg.stft.window,
-            center=cfg.stft.center,
-            length=x.size,
         )
 
 
