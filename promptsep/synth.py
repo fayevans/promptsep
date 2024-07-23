@@ -7,6 +7,8 @@ inputs, which suits the offline-first goal.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 
 _Array = np.ndarray
@@ -87,3 +89,22 @@ def clicks(
     step = max(int(sample_rate / rate), 1)
     out[::step] = amplitude
     return out
+
+
+def make_mixture(sources: Sequence[_Array]) -> tuple[_Array, list[_Array]]:
+    """Sum sources into a mixture, zero-padding to the longest source.
+
+    Returns the mixture and the list of length-matched sources, which is handy
+    for computing per-source separation metrics against a known ground truth.
+    """
+    if not sources:
+        raise ValueError("make_mixture needs at least one source")
+    length = max(len(s) for s in sources)
+    padded = []
+    mixture = np.zeros(length, dtype=np.float64)
+    for source in sources:
+        buffer = np.zeros(length, dtype=np.float64)
+        buffer[: len(source)] = source
+        padded.append(buffer)
+        mixture += buffer
+    return mixture, padded
