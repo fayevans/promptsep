@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from .backends import Backend, get_backend
 from .config import SeparatorConfig, STFTConfig
 from .features import fft_frequencies
 from .lexicon import Lexicon
-from .masking import build_mask
-from .nmf import nmf_mask
 from .profile import AcousticProfile
 from .stft import istft, stft
 from .text.encoder import QueryEncoder
@@ -29,9 +28,11 @@ class Separator:
         config: SeparatorConfig | None = None,
         *,
         lexicon: Lexicon | None = None,
+        backend: str | Backend = "numpy",
     ) -> None:
         self.config = config if config is not None else SeparatorConfig()
         self.encoder = QueryEncoder(lexicon)
+        self.backend = get_backend(backend) if isinstance(backend, str) else backend
 
     def profile_for(self, query: str | AcousticProfile) -> AcousticProfile:
         """Resolve a query into an :class:`AcousticProfile`."""
@@ -61,7 +62,7 @@ class Separator:
         )
         mag = np.abs(spec)
         freqs = fft_frequencies(sr, cfg.stft.n_fft)
-        mask = self._mask(mag, profile, freqs)
+        mask = self.backend.mask(mag, profile, freqs, cfg)
         return istft(
             spec * mask,
             n_fft=cfg.stft.n_fft,
@@ -71,28 +72,6 @@ class Separator:
             length=x.size,
         )
 
-    def _mask(self, mag: _Array, profile: AcousticProfile, freqs: _Array) -> _Array:
-        cfg = self.config
-        if cfg.method == "nmf":
-            return nmf_mask(
-                mag,
-                profile,
-                freqs,
-                n_components=cfg.nmf_components,
-                n_iter=cfg.nmf_iterations,
-                random_state=cfg.random_state,
-            )
-        return build_mask(
-            mag,
-            profile,
-            freqs,
-            kernel=cfg.hpss_kernel,
-            power=cfg.hpss_power,
-            mask_power=cfg.mask_power,
-            floor=cfg.mask_floor,
-            smooth_frames=cfg.smooth_frames,
-        )
-
 
 def separate(
     mixture: _Array,
@@ -100,8 +79,10 @@ def separate(
     *,
     sample_rate: int = 16000,
     method: str = "mask",
+    backend: str = "numpy",
     lexicon: Lexicon | None = None,
 ) -> _Array:
     """Convenience wrapper: separate ``query`` from ``mixture`` in one call."""
     config = SeparatorConfig(stft=STFTConfig(sample_rate=sample_rate), method=method)
-    return Separator(config, lexicon=lexicon).separate(mixture, query, sample_rate=sample_rate)
+    engine = Separator(config, lexicon=lexicon, backend=backend)
+    return engine.separate(mixture, query, sample_rate=sample_rate)
