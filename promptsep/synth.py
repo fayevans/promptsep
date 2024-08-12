@@ -15,7 +15,7 @@ _Array = np.ndarray
 
 
 def _time(duration: float, sample_rate: int) -> _Array:
-    return np.arange(int(round(duration * sample_rate))) / sample_rate
+    return np.arange(round(duration * sample_rate)) / sample_rate
 
 
 def tone(
@@ -57,7 +57,7 @@ def white_noise(
     seed: int = 0,
 ) -> _Array:
     """Gaussian white noise with a fixed seed for reproducibility."""
-    n = int(round(duration * sample_rate))
+    n = round(duration * sample_rate)
     return amplitude * np.random.default_rng(seed).standard_normal(n)
 
 
@@ -84,7 +84,7 @@ def clicks(
     rate: float = 8.0,
 ) -> _Array:
     """A train of broadband impulses at ``rate`` clicks per second."""
-    n = int(round(duration * sample_rate))
+    n = round(duration * sample_rate)
     out = np.zeros(n)
     step = max(int(sample_rate / rate), 1)
     out[::step] = amplitude
