@@ -7,7 +7,9 @@ import argparse
 from . import __version__
 from .audio_io import read_wav, write_wav
 from .config import SeparatorConfig, STFTConfig
+from .lexicon import load_lexicon
 from .separator import Separator
+from .text.encoder import QueryEncoder
 
 
 def _cmd_separate(args: argparse.Namespace) -> int:
@@ -21,6 +23,25 @@ def _cmd_separate(args: argparse.Namespace) -> int:
     estimate = Separator(config).separate(signal, args.query, sample_rate=sample_rate)
     write_wav(args.output, estimate, sample_rate=sample_rate)
     print(f"wrote {args.output} ({estimate.size} samples @ {sample_rate} Hz)")
+    return 0
+
+
+def _cmd_profile(args: argparse.Namespace) -> int:
+    profile = QueryEncoder().encode(args.query)
+    print(f"query:     {args.query!r}")
+    print(f"labels:    {', '.join(profile.labels) or '(none — neutral)'}")
+    print(f"harmonic:  {profile.harmonic:.2f}")
+    print(f"percussive:{profile.percussive:.2f}")
+    print(f"noise:     {profile.noise:.2f}")
+    print(f"band:      {profile.center_hz:.0f} Hz +/- {profile.width_octaves:.1f} oct")
+    return 0
+
+
+def _cmd_info(args: argparse.Namespace) -> int:
+    lexicon = load_lexicon()
+    print(f"promptsep {__version__}")
+    print(f"concepts ({len(lexicon.concepts)}): {', '.join(lexicon.concept_names)}")
+    print(f"modifiers ({len(lexicon.modifiers)}): {', '.join(sorted(lexicon.modifiers))}")
     return 0
 
 
@@ -40,6 +61,13 @@ def build_parser() -> argparse.ArgumentParser:
     separate.add_argument("--floor", type=float, default=0.0, help="minimum mask value in [0, 1]")
     separate.add_argument("--mask-power", type=float, default=2.0, help="mask sharpening exponent")
     separate.set_defaults(func=_cmd_separate)
+
+    profile = subparsers.add_parser("profile", help="show the acoustic profile of a query")
+    profile.add_argument("query", help="natural-language description of the target")
+    profile.set_defaults(func=_cmd_profile)
+
+    info = subparsers.add_parser("info", help="list known concepts and modifiers")
+    info.set_defaults(func=_cmd_info)
 
     return parser
 
