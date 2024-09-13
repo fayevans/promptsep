@@ -98,9 +98,7 @@ def _component_scores(
         percussive = float(np.clip((crest - 1.0) / 8.0, 0.0, 1.0))
         overlap = float((w * band).sum() / (w.sum() + eps))
         scores[k] = overlap * (
-            profile.harmonic * harmonic
-            + profile.percussive * percussive
-            + profile.noise * noise
+            profile.harmonic * harmonic + profile.percussive * percussive + profile.noise * noise
         )
 
     peak = scores.max()
