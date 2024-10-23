@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from promptsep.metrics import si_sdr_improvement
 from promptsep.separator import Separator, separate
@@ -48,3 +49,30 @@ def test_separator_is_reusable() -> None:
     first = sep.separate(mixture, "a tone")
     second = sep.separate(mixture, "a tone")
     assert np.array_equal(first, second)
+
+
+@pytest.mark.parametrize(
+    ("query", "which"),
+    [
+        ("a steady tone", "tone"),
+        ("a clear hum", "tone"),
+        ("background static", "noise"),
+        ("hiss", "noise"),
+    ],
+)
+def test_queries_recover_their_target(query: str, which: str) -> None:
+    tone, noise = _harmonic_tone(), _white_noise()
+    mixture = tone + noise
+    reference = tone if which == "tone" else noise
+    estimate = separate(mixture, query, sample_rate=SR)
+    assert si_sdr_improvement(estimate, mixture, reference) > 3.0
+
+
+def test_profile_query_bypasses_encoder() -> None:
+    from promptsep import AcousticProfile
+
+    tone, noise = _harmonic_tone(), _white_noise()
+    mixture = tone + noise
+    profile = AcousticProfile(harmonic=1.0, percussive=0.0, noise=0.0, labels=("tone",))
+    estimate = Separator().separate(mixture, profile)
+    assert si_sdr_improvement(estimate, mixture, tone) > 3.0
