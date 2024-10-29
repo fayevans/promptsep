@@ -38,3 +38,14 @@ def test_white_noise_is_residual() -> None:
     harm, perc, res = hpss_components(_mag(noise), kernel=31)
     assert float(res.mean()) > float(harm.mean())
     assert float(res.mean()) > float(perc.mean())
+
+
+def test_components_partition_energy() -> None:
+    rng = np.random.default_rng(9)
+    mag = _mag(rng.standard_normal(16000))
+    harm, perc, res = hpss_components(mag, kernel=31)
+    total = harm + perc + res
+    assert np.allclose(total, 1.0, atol=1e-6)
+    assert harm.min() >= 0.0
+    assert perc.min() >= 0.0
+    assert res.min() >= 0.0
