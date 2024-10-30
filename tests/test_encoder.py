@@ -25,3 +25,24 @@ def test_multiple_concepts_merge() -> None:
 def test_unknown_query_is_neutral() -> None:
     profile = QueryEncoder().encode("quantum banana teleport")
     assert profile.is_neutral
+
+
+def test_high_modifier_raises_band_over_deep() -> None:
+    encoder = QueryEncoder()
+    high = encoder.encode("high whistle")
+    deep = encoder.encode("deep whistle")
+    assert high.center_hz > deep.center_hz
+
+
+def test_harsh_modifier_adds_noise() -> None:
+    encoder = QueryEncoder()
+    plain = encoder.encode("a tone")
+    harsh = encoder.encode("a harsh tone")
+    assert harsh.noise > plain.noise
+
+
+def test_modifier_only_query_shifts_neutral_band() -> None:
+    encoder = QueryEncoder()
+    neutral = encoder.encode("")
+    bright = encoder.encode("bright")
+    assert bright.center_hz > neutral.center_hz
