@@ -46,3 +46,11 @@ def test_modifier_only_query_shifts_neutral_band() -> None:
     neutral = encoder.encode("")
     bright = encoder.encode("bright")
     assert bright.center_hz > neutral.center_hz
+
+
+def test_query_is_case_insensitive() -> None:
+    encoder = QueryEncoder()
+    lower = encoder.encode("a high whistle")
+    upper = encoder.encode("A HIGH WHISTLE")
+    assert lower.center_hz == upper.center_hz
+    assert lower.labels == upper.labels
