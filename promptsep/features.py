@@ -14,6 +14,21 @@ def fft_frequencies(sample_rate: int, n_fft: int) -> _Array:
     return np.fft.rfftfreq(n_fft, d=1.0 / sample_rate)
 
 
+def log_gaussian(values: _Array, center: float, width_octaves: float) -> _Array:
+    """A Gaussian in log2 space, evaluated at positive ``values``.
+
+    Non-positive entries map to zero. This is the shared kernel behind the
+    frequency-band emphasis and any other octave-scaled weighting.
+    """
+    values = np.asarray(values, dtype=np.float64)
+    out = np.zeros_like(values)
+    positive = values > 0
+    log_v = np.log2(values[positive])
+    log_c = np.log2(center)
+    out[positive] = np.exp(-0.5 * ((log_v - log_c) / width_octaves) ** 2)
+    return out
+
+
 def band_weights(freqs: _Array, center_hz: float, width_octaves: float) -> _Array:
     """A smooth log-frequency band emphasis in ``[0, 1]``.
 
@@ -22,13 +37,7 @@ def band_weights(freqs: _Array, center_hz: float, width_octaves: float) -> _Arra
     towards the band edges instead of imposing a hard cutoff. The DC bin is
     always given zero weight.
     """
-    freqs = np.asarray(freqs, dtype=np.float64)
-    weights = np.zeros_like(freqs)
-    positive = freqs > 0
-    log_f = np.log2(freqs[positive])
-    log_c = np.log2(center_hz)
-    weights[positive] = np.exp(-0.5 * ((log_f - log_c) / width_octaves) ** 2)
-    return weights
+    return log_gaussian(freqs, center_hz, width_octaves)
 
 
 def texture_weights(
