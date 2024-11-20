@@ -33,3 +33,12 @@ def test_nmf_mask_is_valid() -> None:
     assert mask.shape == mag.shape
     assert mask.min() >= 0.0
     assert mask.max() <= 1.0
+
+
+def test_nmf_mask_handles_silence() -> None:
+    freqs = fft_frequencies(16000, 1024)
+    silent = np.zeros((513, 40))
+    profile = AcousticProfile(harmonic=1.0, percussive=0.0, noise=0.0, labels=("tone",))
+    mask = nmf_mask(silent, profile, freqs, n_components=4, n_iter=10)
+    assert np.all(mask == 0.0)
+    assert not np.isnan(mask).any()
