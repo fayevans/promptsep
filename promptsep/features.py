@@ -71,13 +71,3 @@ def spectral_flatness(mag: _Array, *, eps: float = 1e-8) -> _Array:
     geometric = np.exp(np.log(power).mean(axis=0))
     arithmetic = power.mean(axis=0)
     return geometric / arithmetic
-
-
-def spectral_rolloff(mag: _Array, freqs: _Array, *, fraction: float = 0.85) -> _Array:
-    """Per-frame frequency below which ``fraction`` of the energy lies."""
-    cumulative = np.cumsum(mag, axis=0)
-    totals = cumulative[-1] + 1e-8
-    thresholds = fraction * totals
-    indices = (cumulative < thresholds).sum(axis=0)
-    indices = np.clip(indices, 0, len(freqs) - 1)
-    return freqs[indices]
