@@ -12,6 +12,13 @@ import numpy as np
 _Array = np.ndarray
 
 
+def kl_divergence(target: _Array, estimate: _Array, *, eps: float = 1e-8) -> float:
+    """Generalised Kullback-Leibler divergence between two non-negative arrays."""
+    t = np.clip(target, eps, None)
+    e = np.clip(estimate, eps, None)
+    return float(np.sum(t * np.log(t / e) - t + e))
+
+
 def nmf(
     matrix: _Array,
     n_components: int,
@@ -19,13 +26,16 @@ def nmf(
     n_iter: int = 120,
     beta: float = 1.0,
     random_state: int = 0,
+    tol: float = 1e-4,
     eps: float = 1e-8,
-) -> tuple[_Array, _Array]:
+) -> tuple[_Array, _Array, list[float]]:
     """Factor a non-negative ``matrix`` into ``W @ H`` via multiplicative updates.
 
     ``beta`` selects the divergence: ``2`` is Euclidean, ``1`` is
-    Kullback-Leibler and ``0`` is Itakura-Saito. Returns the basis ``W`` of
-    shape ``(F, K)`` and the activations ``H`` of shape ``(K, T)``.
+    Kullback-Leibler and ``0`` is Itakura-Saito. Iteration stops early once the
+    relative improvement in the KL cost drops below ``tol``. Returns the basis
+    ``W`` of shape ``(F, K)``, the activations ``H`` of shape ``(K, T)`` and the
+    per-iteration cost history.
     """
     value = np.asarray(matrix, dtype=np.float64)
     value = np.clip(value, 0.0, None)
@@ -35,6 +45,7 @@ def nmf(
     basis = rng.random((n_freqs, n_components)) + eps
     activation = rng.random((n_components, n_frames)) + eps
 
+    history: list[float] = []
     for _ in range(n_iter):
         estimate = basis @ activation + eps
         activation = activation * (
@@ -46,4 +57,10 @@ def nmf(
             ((estimate ** (beta - 2.0) * value) @ activation.T)
             / (estimate ** (beta - 1.0) @ activation.T + eps)
         )
-    return basis, activation
+        cost = kl_divergence(value, basis @ activation, eps=eps)
+        history.append(cost)
+        if len(history) > 1:
+            improvement = (history[-2] - cost) / (abs(history[-2]) + eps)
+            if 0.0 <= improvement < tol:
+                break
+    return basis, activation, history
