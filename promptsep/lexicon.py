@@ -88,7 +88,7 @@ class Lexicon:
         return concept.to_profile() if concept is not None else None
 
     def modifier_for(self, token: str) -> Modifier | None:
-        """Return the modifier a token names, or ``None``."""
+        """Return the modifier a token names, or ``None`` (case-insensitive)."""
         return self.modifiers.get(token.lower())
 
     @classmethod
@@ -109,8 +109,10 @@ class Lexicon:
         modifiers: dict[str, Modifier] = {}
         for name, spec in data.get("modifiers", {}).items():
             texture = spec.get("texture", {})
-            modifiers[name] = Modifier(
-                name=name,
+            # Store modifier keys lower-cased so lookup is case-insensitive
+            # regardless of how a custom lexicon spells them.
+            modifiers[name.lower()] = Modifier(
+                name=name.lower(),
                 band_shift=float(spec.get("band_shift", 1.0)),
                 harmonic=float(texture.get("harmonic", 0.0)),
                 percussive=float(texture.get("percussive", 0.0)),
