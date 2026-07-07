@@ -123,7 +123,9 @@ def load_lexicon(path: str | None = None) -> Lexicon:
     """Load a lexicon from ``path`` or the bundled default table."""
     if path is None:
         text = (
-            resources.files("promptsep").joinpath("data", "lexicon.json").read_text(encoding="utf-8")
+            resources.files("promptsep")
+            .joinpath("data", "lexicon.json")
+            .read_text(encoding="utf-8")
         )
     else:
         with open(path, encoding="utf-8") as handle:

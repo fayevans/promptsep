@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from promptsep.config import STFTConfig, SeparatorConfig
+from promptsep.config import SeparatorConfig, STFTConfig
 
 
 def test_stft_defaults() -> None:

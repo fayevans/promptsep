@@ -31,8 +31,9 @@ def stft(
     win = get_window(window, n_fft)
     pad = n_fft // 2
     if center:
-        mode = "reflect" if x.size > pad else "constant"
-        x = np.pad(x, pad, mode=mode)
+        # Reflect padding needs at least ``pad`` samples to mirror; fall back
+        # to zero padding for very short inputs.
+        x = np.pad(x, pad, mode="reflect") if x.size > pad else np.pad(x, pad, mode="constant")
     if x.size < n_fft:
         x = np.pad(x, (0, n_fft - x.size))
 
@@ -76,10 +77,7 @@ def istft(
     if center:
         out = out[n_fft // 2 :]
     if length is not None:
-        if out.size < length:
-            out = np.pad(out, (0, length - out.size))
-        else:
-            out = out[:length]
+        out = np.pad(out, (0, length - out.size)) if out.size < length else out[:length]
     return out
 
 
