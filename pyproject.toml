@@ -34,3 +34,13 @@ select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RUF"]
 "tests/*" = ["B011"]
 "examples/*" = ["T201"]
 "benchmarks/*" = ["T201"]
+
+[tool.mypy]
+python_version = "3.9"
+files = ["promptsep"]
+ignore_missing_imports = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
