@@ -79,3 +79,43 @@ class AcousticProfile:
 
         labels = tuple(label for p in items for label in p.labels)
         return cls(harmonic, percussive, noise, center, width, labels)
+
+    def add_texture(
+        self,
+        *,
+        harmonic: float = 0.0,
+        percussive: float = 0.0,
+        noise: float = 0.0,
+    ) -> AcousticProfile:
+        """Return a copy with texture weights nudged and re-clipped to [0, 1]."""
+        return replace(
+            self,
+            harmonic=_clip01(self.harmonic + harmonic),
+            percussive=_clip01(self.percussive + percussive),
+            noise=_clip01(self.noise + noise),
+        )
+
+    def normalized(self) -> AcousticProfile:
+        """Clip texture weights to ``[0, 1]`` and clamp the band centre.
+
+        If clipping would leave every texture weight at zero the profile is
+        reset to neutral, since a mask of all zeros is never what a caller
+        wants.
+        """
+        harmonic = _clip01(self.harmonic)
+        percussive = _clip01(self.percussive)
+        noise = _clip01(self.noise)
+        if max(harmonic, percussive, noise) <= 0.0:
+            return AcousticProfile.neutral()
+        center = min(max(self.center_hz, 1.0), 1e6)
+        return replace(
+            self,
+            harmonic=harmonic,
+            percussive=percussive,
+            noise=noise,
+            center_hz=center,
+        )
+
+
+def _clip01(value: float) -> float:
+    return max(0.0, min(1.0, value))
