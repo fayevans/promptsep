@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "concepts": {
+    "tone": {
+      "aliases": ["tone", "hum", "drone", "note", "buzz", "whine", "humming"],
+      "texture": {"harmonic": 1.0},
+      "band": {"center_hz": 700, "width_octaves": 4.0}
+    },
+    "voice": {
+      "aliases": ["voice", "speech", "talking", "speaking", "vocal", "singing", "person"],
+      "texture": {"harmonic": 0.85, "noise": 0.15},
+      "band": {"center_hz": 900, "width_octaves": 3.2}
+    },
+    "bird": {
+      "aliases": ["bird", "birds", "chirp", "chirping", "tweet", "tweeting", "birdsong"],
+      "texture": {"harmonic": 0.9, "noise": 0.1},
+      "band": {"center_hz": 4000, "width_octaves": 2.2}
+    },
+    "engine": {
+      "aliases": ["engine", "motor", "car", "truck", "machine", "machinery", "traffic"],
+      "texture": {"harmonic": 0.5, "noise": 0.5},
+      "band": {"center_hz": 220, "width_octaves": 2.6}
+    },
+    "drum": {
+      "aliases": ["drum", "drums", "beat", "percussion", "tap", "tapping", "knock",
+                  "knocking", "clap", "clapping", "click", "clicks", "footsteps", "snare"],
+      "texture": {"percussive": 1.0},
+      "band": {"center_hz": 1500, "width_octaves": 5.0}
+    },
+    "noise": {
+      "aliases": ["noise", "static", "hiss", "hissing", "rain", "raining", "wind",
+                  "waterfall", "water", "waves", "air"],
+      "texture": {"noise": 1.0},
+      "band": {"center_hz": 4000, "width_octaves": 6.0}
+    }
+  }
+}
