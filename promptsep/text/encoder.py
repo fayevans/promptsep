@@ -34,6 +34,11 @@ class QueryEncoder:
             if modifier is not None:
                 modifiers.append(modifier)
 
+        if not concepts and not modifiers:
+            # Nothing in the query is understood; fall back to a pass-through
+            # profile rather than muting the mixture.
+            return AcousticProfile.neutral()
+
         base = AcousticProfile.merge(concepts)
         base = self._apply_modifiers(base, modifiers)
         return base.normalized()
