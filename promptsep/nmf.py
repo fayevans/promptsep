@@ -118,6 +118,11 @@ def nmf_mask(
     eps: float = 1e-8,
 ) -> _Array:
     """Build a soft mask by keeping the NMF components that match ``profile``."""
+    mag = np.asarray(mag, dtype=np.float64)
+    if mag.size == 0 or float(mag.sum()) <= eps:
+        # A silent (or empty) spectrogram has nothing to separate; return a
+        # zero mask rather than dividing near-zero energies.
+        return np.zeros_like(mag)
     basis, activation, _ = nmf(
         mag,
         n_components,
