@@ -37,6 +37,14 @@ def stft(
     if x.size < n_fft:
         x = np.pad(x, (0, n_fft - x.size))
 
+    # Pad the tail so the final samples fall inside a full analysis frame;
+    # without this the last (partial) hop would be silently dropped.
+    n_frames = 1 + (x.size - n_fft) // hop_length
+    covered = n_fft + hop_length * (n_frames - 1)
+    if covered < x.size:
+        extra = hop_length - (x.size - covered) % hop_length
+        x = np.pad(x, (0, extra))
+
     frames = sliding_window_view(x, n_fft)[::hop_length]
     return np.fft.rfft(frames * win, axis=-1).T
 

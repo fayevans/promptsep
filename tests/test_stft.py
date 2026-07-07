@@ -41,3 +41,12 @@ def test_hann_satisfies_cola_at_quarter_hop() -> None:
 def test_stft_rejects_multichannel() -> None:
     with pytest.raises(ValueError):
         stft(np.zeros((2, 100)))
+
+
+@pytest.mark.parametrize("n", [4097, 16123, 20001])
+def test_reconstruction_handles_odd_lengths(n: int) -> None:
+    x = np.random.default_rng(0).standard_normal(n)
+    spec = stft(x, n_fft=1024, hop_length=256)
+    recon = istft(spec, n_fft=1024, hop_length=256, length=n)
+    err = np.linalg.norm(recon - x) / np.linalg.norm(x)
+    assert err < 1e-6
