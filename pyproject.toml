@@ -9,6 +9,9 @@ description = "Language-queried audio source separation, NumPy core and offline-
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.23"]
 
+[project.scripts]
+promptsep = "promptsep.cli:main"
+
 [project.optional-dependencies]
 torch = ["torch>=2.0"]
 audio = ["soundfile>=0.12"]
