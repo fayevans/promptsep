@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 
 from . import __version__
-from .audio_io import read_wav, write_wav
 from .config import SeparatorConfig, STFTConfig
+from .io import read_wav, write_wav
 from .lexicon import load_lexicon
 from .separator import Separator
 from .text.encoder import QueryEncoder

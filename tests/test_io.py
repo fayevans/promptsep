@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from promptsep.audio_io import read_wav, write_wav
+from promptsep.io import read_wav, write_wav
 
 
 def test_wav_roundtrip(tmp_path: Path) -> None:

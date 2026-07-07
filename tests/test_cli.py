@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from promptsep.audio_io import read_wav, write_wav
 from promptsep.cli import main
+from promptsep.io import read_wav, write_wav
 
 
 def _write_mixture(path: Path) -> None:
