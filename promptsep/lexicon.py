@@ -1,0 +1,76 @@
+"""The sound-concept lexicon: words mapped to acoustic profiles.
+
+The lexicon is the only piece of "knowledge" in promptsep. It is a small,
+hand-written table that maps everyday words (``bird``, ``engine``, ``hiss``)
+to the acoustic textures and frequency bands those sounds occupy. Keeping it
+as plain data — rather than a learned model — is what makes the toolkit
+offline-first and fully interpretable.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from importlib import resources
+from typing import Any
+
+from .profile import AcousticProfile
+
+
+@dataclass(frozen=True)
+class Concept:
+    """One named sound concept and the acoustic profile it maps to."""
+
+    name: str
+    aliases: tuple[str, ...]
+    harmonic: float
+    percussive: float
+    noise: float
+    center_hz: float
+    width_octaves: float
+
+    def to_profile(self) -> AcousticProfile:
+        return AcousticProfile(
+            harmonic=self.harmonic,
+            percussive=self.percussive,
+            noise=self.noise,
+            center_hz=self.center_hz,
+            width_octaves=self.width_octaves,
+            labels=(self.name,),
+        )
+
+
+@dataclass
+class Lexicon:
+    """A collection of sound concepts loaded from JSON."""
+
+    concepts: dict[str, Concept]
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Lexicon:
+        concepts: dict[str, Concept] = {}
+        for name, spec in data.get("concepts", {}).items():
+            texture = spec.get("texture", {})
+            band = spec.get("band", {})
+            concepts[name] = Concept(
+                name=name,
+                aliases=tuple(spec.get("aliases", [name])),
+                harmonic=float(texture.get("harmonic", 0.0)),
+                percussive=float(texture.get("percussive", 0.0)),
+                noise=float(texture.get("noise", 0.0)),
+                center_hz=float(band.get("center_hz", 2000.0)),
+                width_octaves=float(band.get("width_octaves", 4.0)),
+            )
+        return cls(concepts=concepts)
+
+
+def load_lexicon(path: str | None = None) -> Lexicon:
+    """Load a lexicon from ``path`` or the bundled default table."""
+    if path is None:
+        text = (
+            resources.files("promptsep").joinpath("data", "lexicon.json").read_text(encoding="utf-8")
+        )
+    else:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    return Lexicon.from_dict(json.loads(text))
