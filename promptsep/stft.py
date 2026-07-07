@@ -38,3 +38,53 @@ def stft(
 
     frames = sliding_window_view(x, n_fft)[::hop_length]
     return np.fft.rfft(frames * win, axis=-1).T
+
+
+def istft(
+    spec: _Array,
+    *,
+    n_fft: int = 1024,
+    hop_length: int = 256,
+    window: str = "hann",
+    center: bool = True,
+    length: int | None = None,
+) -> _Array:
+    """Invert an STFT via weighted overlap-add.
+
+    Uses the same window for analysis and synthesis and normalises by the
+    overlapped window energy, so reconstruction is exact up to float error
+    whenever every output sample is covered by at least one frame.
+    """
+    spec = np.asarray(spec)
+    if spec.ndim != 2:
+        raise ValueError("istft expects a 2-D spectrogram")
+
+    win = get_window(window, n_fft)
+    frames = np.fft.irfft(spec.T, n=n_fft, axis=-1)
+    n_frames = frames.shape[0]
+    expected = n_fft + hop_length * (n_frames - 1)
+
+    out = np.zeros(expected, dtype=np.float64)
+    norm = np.zeros(expected, dtype=np.float64)
+    w2 = win**2
+    for i in range(n_frames):
+        start = i * hop_length
+        out[start : start + n_fft] += frames[i] * win
+        norm[start : start + n_fft] += w2
+
+    out = np.divide(out, norm, out=np.zeros_like(out), where=norm > 1e-10)
+    if center:
+        out = out[n_fft // 2 :]
+    if length is not None:
+        if out.size < length:
+            out = np.pad(out, (0, length - out.size))
+        else:
+            out = out[:length]
+    return out
+
+
+def magphase(spec: _Array) -> tuple[_Array, _Array]:
+    """Split a complex spectrogram into magnitude and unit-modulus phase."""
+    mag = np.abs(spec)
+    phase = np.exp(1j * np.angle(spec))
+    return mag, phase
