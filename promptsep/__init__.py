@@ -12,7 +12,7 @@ from .separator import Separator, separate
 from .stft import istft, stft
 from .text.encoder import QueryEncoder
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
 
 __all__ = [
     "AcousticProfile",
