@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from . import __version__
 from .config import SeparatorConfig, STFTConfig
@@ -12,8 +13,17 @@ from .separator import Separator
 from .text.encoder import QueryEncoder
 
 
+def _default_output(input_path: str, query: str) -> str:
+    """Derive an output path next to the input, tagged with a query slug."""
+    src = Path(input_path)
+    slug = "".join(c if c.isalnum() else "-" for c in query.lower()).strip("-")[:24]
+    slug = slug or "separated"
+    return str(src.with_name(f"{src.stem}.{slug}{src.suffix or '.wav'}"))
+
+
 def _cmd_separate(args: argparse.Namespace) -> int:
     signal, sample_rate = read_wav(args.input)
+    output = args.output or _default_output(args.input, args.query)
     config = SeparatorConfig(
         stft=STFTConfig(sample_rate=sample_rate),
         method=args.method,
@@ -21,8 +31,8 @@ def _cmd_separate(args: argparse.Namespace) -> int:
         mask_power=args.mask_power,
     )
     estimate = Separator(config).separate(signal, args.query, sample_rate=sample_rate)
-    write_wav(args.output, estimate, sample_rate=sample_rate)
-    print(f"wrote {args.output} ({estimate.size} samples @ {sample_rate} Hz)")
+    write_wav(output, estimate, sample_rate=sample_rate)
+    print(f"wrote {output} ({estimate.size} samples @ {sample_rate} Hz)")
     return 0
 
 
@@ -56,7 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
     separate = subparsers.add_parser("separate", help="separate a target from a mixture")
     separate.add_argument("input", help="path to the input mixture WAV")
     separate.add_argument("query", help="natural-language description of the target")
-    separate.add_argument("-o", "--output", required=True, help="path to write the result WAV")
+    separate.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        help="path to write the result WAV (defaults to next to the input)",
+    )
     separate.add_argument("--method", choices=["mask", "nmf"], default="mask")
     separate.add_argument("--floor", type=float, default=0.0, help="minimum mask value in [0, 1]")
     separate.add_argument("--mask-power", type=float, default=2.0, help="mask sharpening exponent")

@@ -30,6 +30,16 @@ def test_separate_writes_output(tmp_path: Path) -> None:
     assert signal.size > 0
 
 
+def test_separate_defaults_output_next_to_input(tmp_path: Path) -> None:
+    mixture = tmp_path / "mix.wav"
+    _write_mixture(mixture)
+
+    code = main(["separate", str(mixture), "a steady tone"])
+    assert code == 0
+    produced = list(tmp_path.glob("mix.*.wav"))
+    assert produced, "expected a default output file next to the input"
+
+
 def test_profile_subcommand(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["profile", "a low hum"]) == 0
     printed = capsys.readouterr().out
