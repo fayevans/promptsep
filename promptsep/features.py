@@ -44,3 +44,31 @@ def texture_weights(
     """
     harm, perc, noise = hpss_components(mag, kernel=kernel, power=power)
     return {"harmonic": harm, "percussive": perc, "noise": noise}
+
+
+def spectral_centroid(mag: _Array, freqs: _Array, *, eps: float = 1e-8) -> _Array:
+    """Per-frame magnitude-weighted mean frequency (Hz)."""
+    energy = mag.sum(axis=0) + eps
+    return (freqs[:, None] * mag).sum(axis=0) / energy
+
+
+def spectral_flatness(mag: _Array, *, eps: float = 1e-8) -> _Array:
+    """Per-frame ratio of geometric to arithmetic mean (Wiener entropy).
+
+    Values near one indicate noise-like frames; values near zero indicate
+    tonal frames.
+    """
+    power = mag**2 + eps
+    geometric = np.exp(np.log(power).mean(axis=0))
+    arithmetic = power.mean(axis=0)
+    return geometric / arithmetic
+
+
+def spectral_rolloff(mag: _Array, freqs: _Array, *, fraction: float = 0.85) -> _Array:
+    """Per-frame frequency below which ``fraction`` of the energy lies."""
+    cumulative = np.cumsum(mag, axis=0)
+    totals = cumulative[-1] + 1e-8
+    thresholds = fraction * totals
+    indices = (cumulative < thresholds).sum(axis=0)
+    indices = np.clip(indices, 0, len(freqs) - 1)
+    return freqs[indices]
