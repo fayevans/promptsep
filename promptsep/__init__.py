@@ -2,6 +2,32 @@
 
 from __future__ import annotations
 
+from .backends import available_backends
+from .config import SeparatorConfig, STFTConfig
+from .lexicon import Lexicon, load_lexicon
+from .metrics import sdr, sdr_improvement, si_sdr, si_sdr_improvement
+from .profile import AcousticProfile
+from .separator import Separator, separate
+from .stft import istft, stft
+from .text.encoder import QueryEncoder
+
 __version__ = "0.0.1"
 
-__all__ = ["__version__"]
+__all__ = [
+    "AcousticProfile",
+    "Lexicon",
+    "QueryEncoder",
+    "STFTConfig",
+    "Separator",
+    "SeparatorConfig",
+    "__version__",
+    "available_backends",
+    "istft",
+    "load_lexicon",
+    "sdr",
+    "sdr_improvement",
+    "separate",
+    "si_sdr",
+    "si_sdr_improvement",
+    "stft",
+]
