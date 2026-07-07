@@ -28,7 +28,9 @@ def test_mask_shape_and_range() -> None:
 def test_harmonic_profile_favours_tone_bin() -> None:
     mag = np.abs(stft(_tone_plus_noise()))
     freqs = fft_frequencies(16000, 1024)
-    profile = AcousticProfile(harmonic=1.0, percussive=0.0, noise=0.0, center_hz=1000.0, width_octaves=2.0)
+    profile = AcousticProfile(
+        harmonic=1.0, percussive=0.0, noise=0.0, center_hz=1000.0, width_octaves=2.0
+    )
     mask = build_mask(mag, profile, freqs)
     tone_bin = int(np.argmin(np.abs(freqs - 1000.0)))
     far_bin = int(np.argmin(np.abs(freqs - 7000.0)))
@@ -41,3 +43,33 @@ def test_floor_lifts_minimum() -> None:
     profile = AcousticProfile(harmonic=1.0, percussive=0.0, noise=0.0, labels=("tone",))
     mask = build_mask(mag, profile, freqs, floor=0.1)
     assert mask.min() >= 0.1 - 1e-9
+
+
+def test_neutral_profile_keeps_most_energy() -> None:
+    mag = np.abs(stft(_tone_plus_noise()))
+    freqs = fft_frequencies(16000, 1024)
+    mask = build_mask(mag, AcousticProfile.neutral(), freqs, mask_power=1.0)
+    # A neutral profile should pass a large fraction of the energy through.
+    kept = float((mask * mag).sum() / mag.sum())
+    assert kept > 0.4
+
+
+def test_mask_power_sharpens_contrast() -> None:
+    mag = np.abs(stft(_tone_plus_noise()))
+    freqs = fft_frequencies(16000, 1024)
+    profile = AcousticProfile(harmonic=1.0, percussive=0.0, noise=0.0, labels=("tone",))
+    soft = build_mask(mag, profile, freqs, mask_power=1.0)
+    sharp = build_mask(mag, profile, freqs, mask_power=4.0)
+    # Sharpening pushes mid-range values towards zero, lowering the mean.
+    assert sharp.mean() <= soft.mean() + 1e-9
+
+
+def test_smoothing_reduces_frame_variance() -> None:
+    mag = np.abs(stft(_tone_plus_noise()))
+    freqs = fft_frequencies(16000, 1024)
+    profile = AcousticProfile(harmonic=1.0, percussive=0.0, noise=0.0, labels=("tone",))
+    rough = build_mask(mag, profile, freqs, smooth_frames=0)
+    smooth = build_mask(mag, profile, freqs, smooth_frames=9)
+    rough_var = float(np.diff(rough, axis=1).var())
+    smooth_var = float(np.diff(smooth, axis=1).var())
+    assert smooth_var <= rough_var
