@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .hpss import hpss_components
+
 _Array = np.ndarray
 
 
@@ -27,3 +29,18 @@ def band_weights(freqs: _Array, center_hz: float, width_octaves: float) -> _Arra
     log_c = np.log2(center_hz)
     weights[positive] = np.exp(-0.5 * ((log_f - log_c) / width_octaves) ** 2)
     return weights
+
+
+def texture_weights(
+    mag: _Array,
+    *,
+    kernel: int = 31,
+    power: float = 2.0,
+) -> dict[str, _Array]:
+    """Per-bin harmonic / percussive / noise weights from HPSS.
+
+    Returns a mapping keyed by texture name so callers can combine the
+    components by the names used in :class:`~promptsep.profile.AcousticProfile`.
+    """
+    harm, perc, noise = hpss_components(mag, kernel=kernel, power=power)
+    return {"harmonic": harm, "percussive": perc, "noise": noise}
